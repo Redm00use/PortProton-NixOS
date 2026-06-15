@@ -1,12 +1,12 @@
 # PortProton-NixOS
 
-[PortProton](https://github.com/Castro-Fidel/PortProton_ALT) — Wine/Proton game launcher and prefix manager — packaged for NixOS.
+[PortProton](https://github.com/Castro-Fidel/PortProton_ALT) — удобный графический интерфейс для управления Wine/Proton префиксами и запуска Windows-игр и приложений на Linux. Упаковано для NixOS.
 
-## Installation
+## Установка
 
-### 1. Using flakes (recommended)
+### Способ 1: Flakes (рекомендуется)
 
-Add to your `flake.nix`:
+Добавьте в `flake.nix`:
 
 ```nix
 {
@@ -16,75 +16,97 @@ Add to your `flake.nix`:
 
   outputs = { self, nixpkgs, portproton-nixos, ... }:
     let system = "x86_64-linux"; in {
-      # Add overlay to your nixpkgs
       nixosConfigurations.your-host = nixpkgs.lib.nixosSystem {
         inherit system;
         modules = [
           {
             nixpkgs.overlays = [ portproton-nixos.overlays.default ];
           }
-          # ...
         ];
       };
     };
 }
 ```
 
-Or add the package directly to `environment.systemPackages` or `home.packages`:
+Или добавьте пакет напрямую:
 
 ```nix
 { portproton-nixos, ... }:
 {
-  home.packages = [ portproton-nixos.packages.${system}.portproton ];
+  environment.systemPackages = [ portproton-nixos.packages.${system}.portproton ];
 }
 ```
 
-### 2. Without flakes
+### Способ 2: Без flakes
 
 ```nix
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 let
-  portproton-nixos = builtins.fetchTarball {
+  portproton-src = builtins.fetchTarball {
     url = "https://github.com/Redm00use/PortProton-NixOS/archive/main.tar.gz";
   };
 in {
   nixpkgs.overlays = [
-    (import "${portproton-nixos}/overlay.nix")
+    (import "${portproton-src}/overlay.nix")
   ];
+
+  environment.systemPackages = with pkgs; [ portproton ];
 }
 ```
 
-Then add `portproton` to your packages:
+### Способ 3: Запуск без установки
 
-```nix
-environment.systemPackages = with pkgs; [ portproton ];
+```bash
+nix run github:Redm00use/PortProton-NixOS
 ```
 
-## Usage
+## Использование
 
-Run from terminal:
+Запустите из терминала:
 
 ```bash
 portproton
 ```
 
-Or launch via desktop entry "PortProton" in your app menu.
+Или найдите "PortProton" в меню приложений.
 
-## How it works
+При первом запуске PortProton скачает необходимые компоненты:
+- Wine/Proton сборки
+- DXVK / VKD3D
+- Библиотеки и плагины
+- Всё сохраняется в `~/PortProton/`
 
-- The package wraps PortProton's bash launcher with all necessary runtime dependencies
-- On NixOS, it's launched through `steam-run` to provide an FHS-compatible environment
-- PortProton downloads its own Wine/Proton builds, DXVK/VKD3D, and libraries at runtime
-- Everything is stored in `~/PortProton/` directory
+## Как это работает
 
-## Dependencies
+- Пакет оборачивает bash-скрипт PortProton со всеми необходимыми зависимостями
+- На NixOS запуск происходит через `steam-run`, который создаёт FHS-окружение
+  для динамически скомпилированных бинарников (`yad_gui_pp`, `python3.9` и т.д.)
+- Wine/Proton сборки скачиваются самим PortProton при первом запуске
 
-- **steam-run** — provides FHS environment for dynamically-linked binaries
-- **yad / zenity** — GUI dialog toolkit
-- **wget / curl** — downloading Wine builds and plugins
-- **cabextract, icoutils, pciutils, usbutils** — Wine utilities
-- **python3** — for some plugin scripts
+## Зависимости
 
-## License
+| Пакет | Назначение |
+|-------|-----------|
+| `steam-run` | FHS-окружение для динамических бинарников |
+| `yad` / `zenity` | Графический интерфейс |
+| `wget` / `curl` | Скачивание сборок Wine и плагинов |
+| `cabextract` | Распаковка .cab файлов Wine |
+| `icoutils` | Работа с иконками .exe |
+| `pciutils`, `usbutils` | Определение оборудования |
+| `python3` | Скрипты плагинов |
+| `tar`, `xz`, `zstd`, `gzip`, `unzip` | Распаковка архивов |
 
-MIT — see [LICENSE](LICENSE)
+## Структура репозитория
+
+```
+├── flake.nix              # Flake-вход
+├── overlay.nix            # Overlay для non-flake использования
+├── pkgs/
+│   └── portproton/
+│       └── package.nix    # Nix-пакет
+└── README.md
+```
+
+## Лицензия
+
+MIT
