@@ -99,6 +99,18 @@ stdenvNoCC.mkDerivation {
     makeWrapper
   ];
 
+  # NixOS fix: PortProton checks if script_path == "/usr/bin" to determine
+  # if it's already installed. On NixOS it runs from the Nix store,
+  # so this check always fails and it re-installs on every launch.
+  # Also preserve downloaded Wine/Proton builds (dist/) between launches.
+  patchPhase = ''
+    substituteInPlace portproton \
+      --replace-fail 'if [[ "$script_path" == "/usr/bin" ]] \' 'if [[ -f "''${PP_CONFIG_FILE}" ]] \'
+
+    substituteInPlace portproton \
+      --replace-fail 'rm -fr "''${PORT_WINE_DATA_PATH}/dist/"' 'echo "Preserving dist/ (NixOS patch)"'
+  '';
+
   installPhase = ''
     runHook preInstall
 
